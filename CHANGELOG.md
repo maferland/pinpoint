@@ -1,3 +1,7 @@
+## [v0.14.1]
+
+- **Open a comparison from its comment.** Select a comment in the sidebar to jump to its image and open the pin, including the correct side of a before/after pair.
+
 ## [v0.14.0]
 
 - **Upgrade in one command: `pinpoint update`.** No more re-running the install script by hand to get the latest — it pulls, rebuilds, and relinks in place.
