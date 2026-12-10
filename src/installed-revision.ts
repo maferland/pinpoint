@@ -14,7 +14,9 @@ function git(root: string, ...args: string[]): string {
 // Used both when stamping the binary and when checking the installed checkout.
 export function checkoutRevision(root: string): string {
   try {
-    const status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all");
+    // The v0.14.1 installer regenerates the deployed share viewer. The CLI serves dist/annotator.html.
+    const status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all",
+      "--", ".", ":(top,exclude,literal)site/s/index.html");
     if (status) {
       if (status !== " M bun.lock\0" || git(root, "diff", "--summary", "--", "bun.lock")) return "";
       const committed = execFileSync("git", ["cat-file", "blob", "HEAD:bun.lock"], { cwd: root, encoding: "utf8" });
