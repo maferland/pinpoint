@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PinpointAnnotation, PinpointReview } from "./types.ts";
+import type { PinpointAnnotation, PinpointReview, ReviewSlot } from "./types.ts";
 import { resolveSlots } from "./types.ts";
 import type { Preferences } from "./api.ts";
 import { Toolbar } from "./toolbar.tsx";
@@ -84,7 +84,24 @@ export function AnnotatorApp({ reviewId: reviewIdProp }: { reviewId?: string } =
   const activeSlot = slots[activeSlotIndex] ?? null;
   const compareView = prefs.compareView ?? "split";
 
-  useEffect(() => { setActiveSide("before"); setViewModesEquivalent(false); }, [activeSlotIndex]);
+  function openSlot(index: number, annotation?: PinpointAnnotation) {
+    const slot = slots[index];
+    setActiveSlotIndex(index);
+    if (annotation || index !== activeSlotIndex) {
+      setActiveSide(slot.type === "compare" && slot.afterIndex === annotation?.imageIndex ? "after" : "before");
+    }
+    setSelectedId(annotation?.id ?? null);
+  }
+
+  function openComment(annotation: PinpointAnnotation) {
+    const containsImage = (slot: ReviewSlot) => slot.type === "single"
+      ? slot.imageIndex === annotation.imageIndex
+      : slot.beforeIndex === annotation.imageIndex || slot.afterIndex === annotation.imageIndex;
+    const index = activeSlot && containsImage(activeSlot) ? activeSlotIndex : slots.findIndex(containsImage);
+    if (index >= 0) openSlot(index, annotation);
+  }
+
+  useEffect(() => { setViewModesEquivalent(false); }, [activeSlotIndex]);
 
   const activeFilename = (() => {
     if (!activeSlot || !review) return undefined;
@@ -164,13 +181,17 @@ export function AnnotatorApp({ reviewId: reviewIdProp }: { reviewId?: string } =
   useKeyPress("Escape", () => setSelectedId(null));
   useKeyPress(["Delete", "Backspace"], () => removeAnnotation(selectedId!), { when: !!selectedId });
   useKeyPress("?", () => setShowHelp((v) => !v));
-  useKeyPress("Tab", (e) => { e.preventDefault(); setActiveSide((s) => s === "before" ? "after" : "before"); }, {
+  useKeyPress("Tab", (e) => {
+    if (e.target instanceof Element && e.target.closest("button, a")) return;
+    e.preventDefault();
+    setActiveSide((s) => s === "before" ? "after" : "before");
+  }, {
     when: activeSlot?.type === "compare" && compareView === "single",
   });
-  useKeyPress("ArrowLeft", () => { setActiveSlotIndex((i) => i - 1); setSelectedId(null); }, {
+  useKeyPress("ArrowLeft", () => openSlot(activeSlotIndex - 1), {
     when: activeSlotIndex > 0, modifiers: false,
   });
-  useKeyPress("ArrowRight", () => { setActiveSlotIndex((i) => i + 1); setSelectedId(null); }, {
+  useKeyPress("ArrowRight", () => openSlot(activeSlotIndex + 1), {
     when: activeSlotIndex < slots.length - 1, modifiers: false,
   });
 
@@ -275,7 +296,7 @@ export function AnnotatorApp({ reviewId: reviewIdProp }: { reviewId?: string } =
                     index={si}
                     active={si === activeSlotIndex}
                     annotationCount={annCount}
-                    onClick={() => { setActiveSlotIndex(si); setSelectedId(null); }}
+                    onClick={() => openSlot(si)}
                   />
                 );
               })}
@@ -286,10 +307,10 @@ export function AnnotatorApp({ reviewId: reviewIdProp }: { reviewId?: string } =
         {/* Comments rail */}
         <CommentsRail
           reviewId={reviewId}
-          annotations={activeAnnotations}
+          annotations={annotations}
           selectedId={selectedId}
           context={review?.context}
-          onSelect={(id) => { setSelectedId(id); }}
+          onSelect={openComment}
         />
       </div>
 

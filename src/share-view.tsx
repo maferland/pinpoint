@@ -157,7 +157,7 @@ export function ShareView() {
             annotations={annotations}
             selectedId={selectedId}
             context={state.manifest.context}
-            onSelect={setSelectedId}
+            onSelect={(ann) => setSelectedId(ann.id === selectedId ? null : ann.id)}
           />
         </div>
       </AttachmentSourceContext.Provider>
