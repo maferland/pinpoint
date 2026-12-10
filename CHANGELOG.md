@@ -1,3 +1,9 @@
+## [v0.14.2]
+
+- **Know when Pinpoint is already up to date.** `pinpoint update` reports the installed version and skips rebuilding when it matches the upstream.
+- **Tell agents when an update is available.** A quiet terminal reminder leaves review JSON untouched and never installs an update on its own.
+- **Check the installed version** with `pinpoint --version`.
+
 ## [v0.14.1]
 
 - **Open a comparison from its comment.** Select a comment in the sidebar to jump to its image and open the pin, including the correct side of a before/after pair.

@@ -10,6 +10,9 @@
  *   pinpoint demo [--port N]
  */
 
+import { version } from "../package.json";
+import { isInstalledRevisionCurrent } from "./installed-revision.ts";
+import { checkForUpdate } from "./cli-update-notice.ts";
 import fs from "fs";
 import path from "path";
 import readline from "readline";
@@ -438,19 +441,31 @@ async function updateCommand(): Promise<void> {
   // pull → build → link → plugin updater, so reuse it rather than reimplement.
   const root = path.resolve(import.meta.dirname!, "..");
   const installScript = path.join(root, "install.sh");
-  if (!fs.existsSync(path.join(root, ".git")) || !fs.existsSync(installScript)) {
+  if (!fs.statSync(path.join(root, ".git"), { throwIfNoEntry: false })?.isDirectory() || !fs.existsSync(installScript)) {
     process.stderr.write(
       "pinpoint update needs the git checkout that install.sh creates.\n" +
       "Reinstall: curl -fsSL https://raw.githubusercontent.com/maferland/pinpoint/main/install.sh | bash\n"
     );
     process.exit(1);
   }
-  const res = spawnSync("bash", [installScript], { stdio: "inherit" });
+  const installDir = process.env.PINPOINT_DIR || root;
+  if (isInstalledRevisionCurrent(root, installDir, version)) {
+    process.stdout.write(`Pinpoint is already up to date (v${version}).\n`);
+    return;
+  }
+  const res = spawnSync("bash", [installScript], {
+    stdio: "inherit", env: { ...process.env, PINPOINT_DIR: installDir },
+  });
   process.exit(res.status ?? 1);
 }
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+  if (args.command === "--version") {
+    process.stdout.write(version + "\n");
+    return;
+  }
+  if (["review", "open", "demo"].includes(args.command)) void checkForUpdate(version);
   if (args.command === "review") return reviewCommand(args);
   if (args.command === "export") return exportCommand(args);
   if (args.command === "share" && SHARE_ENABLED) return shareCommand(args);
@@ -466,7 +481,8 @@ async function main(): Promise<void> {
     (SHARE_ENABLED ? "  pinpoint share <reviewId> [--ttl DAYS] [--server URL]\n" : "") +
     `  pinpoint open <bundle.pinpoint.zip${SHARE_ENABLED ? "|share-link" : ""}> [--mode replace|append|new] [--port N]\n` +
     "  pinpoint demo [--port N]\n" +
-    "  pinpoint update\n"
+    "  pinpoint update\n" +
+    "  pinpoint --version\n"
   );
   process.exit(args.command ? 2 : 0);
 }

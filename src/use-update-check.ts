@@ -1,32 +1,14 @@
 import { useEffect, useState } from "react";
 
-declare const __APP_VERSION__: string;
+import { isNewer, RELEASES_API } from "./release-version.ts";
 
-const RELEASES_API = "https://api.github.com/repos/maferland/pinpoint/releases/latest";
+declare const __APP_VERSION__: string;
 
 export interface UpdateInfo {
   currentVersion: string;
   latestVersion: string;
   updateAvailable: boolean;
   releaseUrl: string;
-}
-
-/**
- * Returns true iff `latest` is a higher semver than `current`. Tags may have
- * a leading "v"; both are stripped before parts comparison. Non-numeric parts
- * compare as 0 — good enough for our `vX.Y.Z` cadence.
- */
-export function isNewer(current: string, latest: string): boolean {
-  const parts = (v: string) => v.replace(/^v/, "").split(".").map((n) => Number(n) || 0);
-  const c = parts(current);
-  const l = parts(latest);
-  for (let i = 0; i < Math.max(c.length, l.length); i++) {
-    const ci = c[i] ?? 0;
-    const li = l[i] ?? 0;
-    if (li > ci) return true;
-    if (li < ci) return false;
-  }
-  return false;
 }
 
 export function useUpdateCheck(): UpdateInfo | null {
