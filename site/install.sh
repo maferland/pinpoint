@@ -47,10 +47,10 @@ fi
 
 # Install deps + build
 echo -e "  ${DIM}Installing dependencies...${RESET}"
-cd "$INSTALL_DIR" && bun install --silent
+cd "$INSTALL_DIR" && bun install --silent --frozen-lockfile
 
 echo -e "  ${DIM}Building...${RESET}"
-bun run build > /dev/null
+bun run build --local-install > /dev/null
 
 # Link the pinpoint CLI binary onto PATH (~/.bun/bin/pinpoint)
 echo -e "  ${DIM}Linking pinpoint CLI...${RESET}"
