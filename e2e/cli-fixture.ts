@@ -46,6 +46,7 @@ interface CliFixture {
 
 interface PinpointFixtures {
   pinpointCli: CliFixture;
+  comparisonPairs: number;
   /** Override default test image. */
   pinpointContext: string | undefined;
 }
@@ -65,15 +66,25 @@ async function waitForReady(getStderr: () => string, timeoutMs = 10000): Promise
 }
 
 export const test = base.extend<PinpointFixtures>({
+  comparisonPairs: [0, { option: true }],
   pinpointContext: [undefined, { option: true }],
 
-  pinpointCli: async ({ pinpointContext }, use, testInfo) => {
+  pinpointCli: async ({ pinpointContext, comparisonPairs }, use, testInfo) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pinpoint-pw-"));
     const imagePath = path.join(dir, "test.png");
     fs.writeFileSync(imagePath, TEST_PNG);
 
     const port = pickPort();
-    const args = ["review", imagePath, "--port", String(port)];
+    const args = ["review", "--port", String(port)];
+    if (!comparisonPairs) args.push(imagePath);
+    for (let pair = 1; pair <= comparisonPairs; pair++) {
+      args.push("--pair");
+      for (const side of ["before", "after"]) {
+        const file = path.join(dir, `pair-${pair}-${side}.png`);
+        fs.writeFileSync(file, TEST_PNG);
+        args.push(file);
+      }
+    }
     if (pinpointContext) args.push("--context", pinpointContext);
 
     // Isolate the preferences file per test run so the suite never touches

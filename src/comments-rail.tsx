@@ -9,7 +9,7 @@ interface CommentsRailProps {
   annotations: PinpointAnnotation[];
   selectedId: string | null;
   context?: string;
-  onSelect: (id: string | null) => void;
+  onSelect: (annotation: PinpointAnnotation) => void;
 }
 
 export function CommentsRail({ reviewId, annotations, selectedId, context, onSelect }: CommentsRailProps) {
@@ -65,7 +65,7 @@ export function CommentsRail({ reviewId, annotations, selectedId, context, onSel
                 reviewId={reviewId}
                 annotation={ann}
                 selected={ann.id === selectedId}
-                onClick={() => onSelect(ann.id === selectedId ? null : ann.id)}
+                onClick={() => onSelect(ann)}
               />
             ))}
           </div>
@@ -178,6 +178,7 @@ function CommentCard({
           backgroundColor: selected ? "var(--accent-soft)" : "var(--bg)",
           borderColor: selected ? "var(--accent)" : "var(--border)",
         }}
+        aria-pressed={selected}
         onClick={onClick}
       >
         <div className="flex items-center gap-2 mb-1.5">
